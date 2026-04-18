@@ -1,0 +1,27 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 2,
+	"name": "cph/comparison-table",
+	"version": "1.0.0",
+	"title": "Pet Insurance Comparison Table",
+	"category": "widgets",
+	"description": "Displays the interactive pet insurance comparison table with live filters, product modal, and Get a Quote CTAs.",
+	"keywords": [ "pet", "insurance", "compare", "petsure", "table" ],
+	"textdomain": "cph-v2",
+	"supports": {
+		"html": false,
+		"multiple": false,
+		"reusable": false
+	},
+	"attributes": {
+		"showHero": {
+			"type": "boolean",
+			"default": true
+		},
+		"initialCount": {
+			"type": "number",
+			"default": 10
+		}
+	},
+	"editorScript": "file:./index.js"
+}

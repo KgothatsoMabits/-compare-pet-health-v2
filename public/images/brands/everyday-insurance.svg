@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 70" width="200" height="70">
+  <rect width="200" height="70" fill="none"/>
+  <!-- Shield icon -->
+  <path d="M20 18 L36 14 L52 18 L52 36 Q52 48 36 54 Q20 48 20 36 Z" fill="#00843D" opacity="0.9"/>
+  <path d="M27 34 L33 40 L46 27" stroke="white" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Text -->
+  <text x="60" y="32" font-family="Arial, sans-serif" font-size="13" font-weight="700" fill="#00843D">everyday</text>
+  <text x="60" y="48" font-family="Arial, sans-serif" font-size="10" font-weight="400" fill="#555">insurance</text>
+  <text x="60" y="60" font-family="Arial, sans-serif" font-size="7.5" font-weight="400" fill="#999">from Woolworths</text>
+</svg>

@@ -1,0 +1,61 @@
+# =============================================================
+# Compare Pet Health V2 — .gitignore
+#
+# This file tells Git which files to IGNORE (not track).
+# Rule of thumb: ignore anything auto-generated, environment-
+# specific, or that contains secrets/credentials.
+# =============================================================
+
+# ----- WordPress core ----------------------------------------
+# We only want to track the PLUGIN, not all of WordPress itself.
+# The WordPress core files are downloaded by whoever sets up the site.
+/wp-admin/
+/wp-includes/
+/wp-content/uploads/         # User-uploaded media — too large, env-specific
+/wp-content/upgrade/
+/wp-content/plugins/         # Other plugins — not ours to track
+!/wp-content/plugins/compare-pet-health-v2/   # EXCEPT our plugin
+
+# ----- Themes ------------------------------------------------
+/wp-content/themes/
+# If you want to include your active theme, comment the line above
+# and uncomment the line below, replacing "your-theme" with its folder name:
+# !/wp-content/themes/your-theme/
+
+# ----- WordPress config (CONTAINS DB CREDENTIALS — never commit) ---
+wp-config.php
+wp-config-local.php
+
+# ----- Local/dev environment files --------------------------
+.DS_Store            # macOS folder metadata
+Thumbs.db            # Windows folder thumbnails
+desktop.ini          # Windows folder settings
+*.log                # Log files
+*.sql                # Database dumps (contain all site data)
+*.sql.gz
+
+# ----- Node / build tools ------------------------------------
+node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+.npm/
+
+# ----- IDE / editor files ------------------------------------
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# ----- Environment / secrets ---------------------------------
+.env
+.env.local
+.env.*.local
+
+# ----- LocalWP specific --------------------------------------
+# LocalWP stores site config here — not needed in repo
+.local/
+.config/

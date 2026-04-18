@@ -1,0 +1,45 @@
+/*
+ * Compare Pet Health V2 — Admin Styles
+ * Applied only on Insurance Product CPT screens.
+ */
+
+/* Tighten the post list table */
+.post-type-cph_product .wp-list-table td.column-cph_logo {
+	width: 100px;
+}
+
+.post-type-cph_product .wp-list-table td.column-cph_sort_order {
+	width: 60px;
+	text-align: center;
+}
+
+.post-type-cph_product .wp-list-table td.column-cph_featured {
+	width: 80px;
+	text-align: center;
+}
+
+/* Subtle teal accent in admin header */
+.post-type-cph_product #wpbody-content .wrap h1 {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.post-type-cph_product #wpbody-content .wrap h1::before {
+	content: '';
+	display: inline-block;
+	width: 4px;
+	height: 1.2em;
+	background: #00B2A9;
+	border-radius: 2px;
+	vertical-align: middle;
+}
+
+/* ACF group tabs */
+.post-type-cph_product .acf-tab-wrap .acf-tab-button {
+	color: #1B2B5E;
+}
+
+.post-type-cph_product .acf-tab-wrap .acf-tab-button.active {
+	border-bottom-color: #00B2A9;
+}
