@@ -1,34 +1,12 @@
-/**
- * Compare Pet Health V2 — Frontend Application
- *
- * Pure vanilla JS (no jQuery). Handles:
- *   - Client-side filtering of comparison table rows
- *   - "Load more" pagination
- *   - Modal open / close / keyboard trap
- *   - Analytics event hooks (Google Analytics 4 ready)
- *
- * Architecture: Simple state machine pattern.
- *   state    = current filter selections
- *   render() = reconciles DOM to state
- *
- * For larger datasets (100+ products):
- *   Replace the embedded JSON approach with an AJAX fetch to
- *   cphData.ajaxUrl?action=cph_get_products and render rows dynamically.
- *
- * @package ComparePetHealthV2
- */
-
 ( function () {
 	'use strict';
 
-	// =========================================================================
-	// INIT
-	// =========================================================================
 	document.addEventListener( 'DOMContentLoaded', function () {
 		const wrapper = document.getElementById( 'cph-compare-wrapper' );
 		if ( ! wrapper ) return;
 
-		// Read product data from embedded JSON script tag.
+		// All product data is embedded in the page as a JSON script tag.
+		// This avoids a round trip to the server on first load.
 		const dataEl   = document.getElementById( 'cph-products-data' );
 		const products = dataEl ? JSON.parse( dataEl.textContent ) : [];
 
@@ -38,24 +16,20 @@
 		app.init();
 	} );
 
-	// =========================================================================
-	// APP CLASS
-	// =========================================================================
+
 	class CphApp {
 
 		constructor ( products ) {
 			this.products     = products;
-			this.initialCount = 10; // Matches PHP $initial_count
+			this.initialCount = 10; 
 
-			// Filter state — empty string means "all".
 			this.state = {
-				pet_age:      '',
-				excess:       '',
+				pet_age:       '',
+				excess:        '',
 				benefit_limit: '',
-				vet_cost:     '',
+				vet_cost:      '',
 			};
 
-			// Track whether Load More has been clicked.
 			this.allVisible = false;
 		}
 
@@ -67,34 +41,31 @@
 			this.updateResultsCount();
 		}
 
-		// -----------------------------------------------------------------------
-		// Cache DOM references
-		// -----------------------------------------------------------------------
 		cacheElements () {
-			this.tableBody       = document.getElementById( 'cph-table-body' );
-			this.allRows         = Array.from( this.tableBody.querySelectorAll( '.cph-row' ) );
-			this.resultsCount    = document.getElementById( 'cph-results-count' );
-			this.noResults       = document.getElementById( 'cph-no-results' );
-			this.clearBtn        = document.getElementById( 'cph-clear-filters' );
-			this.clearBtnEmpty   = document.getElementById( 'cph-clear-filters-empty' );
-			this.loadMoreWrap    = document.getElementById( 'cph-load-more-wrap' );
-			this.loadMoreBtn     = document.getElementById( 'cph-load-more' );
-			this.filters         = Array.from( document.querySelectorAll( '.cph-select[data-filter]' ) );
-			this.modalOverlay    = document.getElementById( 'cph-modal-overlay' );
-			this.modalInner      = document.getElementById( 'cph-modal-inner' );
-			this.modalClose      = document.getElementById( 'cph-modal-close' );
+			this.tableBody     = document.getElementById( 'cph-table-body' );
+			this.allRows       = Array.from( this.tableBody.querySelectorAll( '.cph-row' ) );
+			this.resultsCount  = document.getElementById( 'cph-results-count' );
+			this.noResults     = document.getElementById( 'cph-no-results' );
+			this.clearBtn      = document.getElementById( 'cph-clear-filters' );
+			this.clearBtnEmpty = document.getElementById( 'cph-clear-filters-empty' );
+			this.loadMoreWrap  = document.getElementById( 'cph-load-more-wrap' );
+			this.loadMoreBtn   = document.getElementById( 'cph-load-more' );
+			this.filters       = Array.from( document.querySelectorAll( '.cph-select[data-filter]' ) );
+			this.modalOverlay  = document.getElementById( 'cph-modal-overlay' );
+			this.modalInner    = document.getElementById( 'cph-modal-inner' );
+			this.modalClose    = document.getElementById( 'cph-modal-close' );
 		}
 
-		// -----------------------------------------------------------------------
-		// Filter binding
-		// -----------------------------------------------------------------------
+
+		// Filtering
+
 		bindFilters () {
 			this.filters.forEach( select => {
 				select.addEventListener( 'change', () => {
 					const key = select.dataset.filter;
 					this.state[ key ] = select.value;
 
-					// Visual active state.
+					// Visual cue that this dropdown has an active selection.
 					select.classList.toggle( 'is-active', select.value !== '' );
 
 					this.applyFilters();
@@ -102,7 +73,6 @@
 				} );
 			} );
 
-			// Clear buttons.
 			[ this.clearBtn, this.clearBtnEmpty ].forEach( btn => {
 				if ( btn ) {
 					btn.addEventListener( 'click', () => this.clearFilters() );
@@ -110,11 +80,7 @@
 			} );
 		}
 
-		// -----------------------------------------------------------------------
-		// Apply filters to rows
-		// -----------------------------------------------------------------------
 		applyFilters () {
-			let visibleCount = 0;
 			const hasFilters = Object.values( this.state ).some( v => v !== '' );
 
 			this.allRows.forEach( row => {
@@ -123,92 +89,75 @@
 				if ( matches ) {
 					row.classList.remove( 'cph-row--filtered-out' );
 
-					// Respect the "initial count" hidden state only if no filters applied.
+					// When no filters are active, re-apply the initial count limit.
+					// When filters are active, show all matching rows at once.
 					if ( ! hasFilters && ! this.allVisible ) {
 						const index = this.allRows.indexOf( row );
-						if ( index >= this.initialCount ) {
-							row.classList.add( 'cph-row--hidden-initial' );
-						} else {
-							row.classList.remove( 'cph-row--hidden-initial' );
-						}
+						row.classList.toggle( 'cph-row--hidden-initial', index >= this.initialCount );
 					} else {
 						row.classList.remove( 'cph-row--hidden-initial' );
-					}
-
-					if ( ! row.classList.contains( 'cph-row--hidden-initial' ) ) {
-						visibleCount++;
 					}
 				} else {
 					row.classList.add( 'cph-row--filtered-out' );
 				}
 			} );
 
-			// Total visible (including hidden-initial when filters active).
 			const totalMatching = this.allRows.filter(
 				r => ! r.classList.contains( 'cph-row--filtered-out' )
 			).length;
 
-			// Update UI.
 			this.updateResultsCount( hasFilters ? totalMatching : null );
 			this.noResults.style.display = totalMatching === 0 ? 'block' : 'none';
+
 			if ( this.clearBtn ) {
 				this.clearBtn.style.display = hasFilters ? 'inline' : 'none';
 			}
 
-			// Hide "Load More" when filters are active (show all matches).
+			// When filters are active, hide the "load more" button because we're
+			// already showing all matching results.
 			if ( this.loadMoreWrap ) {
 				this.loadMoreWrap.style.display = hasFilters ? 'none' : '';
 			}
 		}
 
-		// -----------------------------------------------------------------------
-		// Row filter matching logic
-		// -----------------------------------------------------------------------
 		rowMatchesFilters ( row ) {
-			// --- Pet Age ---
+
+			// Pet age check
 			if ( this.state.pet_age !== '' ) {
 				const minWeeks = parseInt( row.dataset.ageMinWeeks ) || 0;
 				const maxYears = parseInt( row.dataset.ageMaxYears ) || 0;
 
-				const bracket = this.state.pet_age; // e.g. "0-4"
-				const [ bracketMin, bracketMax ] = bracket.split( '-' ).map( Number );
-
-				// Convert bracket min to weeks for comparison.
+				const [ bracketMin, bracketMax ] = this.state.pet_age.split( '-' ).map( Number );
 				const bracketMinWeeks = bracketMin * 52;
 
-				// Product must cover at least some of this age bracket.
 				if ( bracketMinWeeks < minWeeks ) return false;
 				if ( maxYears > 0 && bracketMax > maxYears ) return false;
 			}
 
-			// --- Excess ---
+			// Excess check 
 			if ( this.state.excess !== '' ) {
 				const excessValues = ( row.dataset.excessValues || '' )
 					.split( ',' )
 					.map( v => parseInt( v.trim() ) )
 					.filter( v => ! isNaN( v ) );
 
-				const selectedExcess = parseInt( this.state.excess );
-				if ( ! excessValues.includes( selectedExcess ) ) return false;
+				if ( ! excessValues.includes( parseInt( this.state.excess ) ) ) return false;
 			}
 
-			// --- Annual Benefit Limit ---
+			// Benefit limit check
 			if ( this.state.benefit_limit !== '' ) {
 				const ablMax  = parseFloat( row.dataset.ablMax ) || 0;
 				const ablType = row.dataset.ablType;
 
 				switch ( this.state.benefit_limit ) {
 					case 'lt10':
-						if ( ablType === 'no_limit' ) return false;
-						if ( ablMax >= 10000 ) return false;
+						if ( ablType === 'no_limit' || ablMax >= 10000 ) return false;
 						break;
 					case '10-20':
-						if ( ablType === 'no_limit' ) return false;
-						if ( ablMax < 10000 || ablMax >= 20000 ) return false;
+						if ( ablType === 'no_limit' || ablMax < 10000 || ablMax >= 20000 ) return false;
 						break;
 					case '20-35':
-						if ( ablType === 'no_limit' ) return false;
-						if ( ablMax < 20000 || ablMax > 35000 ) return false;
+						if ( ablType === 'no_limit' || ablMax < 20000 || ablMax > 35000 ) return false;
 						break;
 					case 'no':
 						if ( ablType !== 'no_limit' ) return false;
@@ -216,19 +165,15 @@
 				}
 			}
 
-			// --- % Vet Cost Reimbursed ---
+			// Vet cost check
 			if ( this.state.vet_cost !== '' ) {
-				const vcrMax     = parseFloat( row.dataset.vcrMax ) || 0;
-				const selectedVcr = parseFloat( this.state.vet_cost );
-				if ( vcrMax < selectedVcr ) return false;
+				const vcrMax = parseFloat( row.dataset.vcrMax ) || 0;
+				if ( vcrMax < parseFloat( this.state.vet_cost ) ) return false;
 			}
 
 			return true;
 		}
 
-		// -----------------------------------------------------------------------
-		// Clear all filters
-		// -----------------------------------------------------------------------
 		clearFilters () {
 			this.state = { pet_age: '', excess: '', benefit_limit: '', vet_cost: '' };
 
@@ -242,9 +187,6 @@
 			this.trackEvent( 'cph_filters_cleared' );
 		}
 
-		// -----------------------------------------------------------------------
-		// Update results count text
-		// -----------------------------------------------------------------------
 		updateResultsCount ( count ) {
 			if ( ! this.resultsCount ) return;
 
@@ -256,16 +198,14 @@
 				`Showing <strong>${ total }</strong> product${ total === 1 ? '' : 's' }`;
 		}
 
-		// -----------------------------------------------------------------------
+
 		// Load More
-		// -----------------------------------------------------------------------
 		bindLoadMore () {
 			if ( ! this.loadMoreBtn ) return;
 
 			this.loadMoreBtn.addEventListener( 'click', () => {
-				this.allRows.forEach( row => {
-					row.classList.remove( 'cph-row--hidden-initial' );
-				} );
+				// Show every row and hide the button.
+				this.allRows.forEach( row => row.classList.remove( 'cph-row--hidden-initial' ) );
 				this.allVisible = true;
 
 				if ( this.loadMoreWrap ) {
@@ -277,13 +217,11 @@
 			} );
 		}
 
-		// -----------------------------------------------------------------------
+
 		// Modal
-		// -----------------------------------------------------------------------
 		bindModal () {
 			if ( ! this.modalOverlay ) return;
 
-			// Open on "View More" click.
 			this.tableBody.addEventListener( 'click', e => {
 				const btn = e.target.closest( '.cph-view-more' );
 				if ( ! btn ) return;
@@ -296,13 +234,12 @@
 				this.trackEvent( 'cph_view_more_clicked', { product_name: product.title } );
 			} );
 
-			// Close.
 			this.modalClose.addEventListener( 'click', () => this.closeModal() );
+
 			this.modalOverlay.addEventListener( 'click', e => {
 				if ( e.target === this.modalOverlay ) this.closeModal();
 			} );
 
-			// Keyboard.
 			document.addEventListener( 'keydown', e => {
 				if ( e.key === 'Escape' && this.modalOverlay.classList.contains( 'is-open' ) ) {
 					this.closeModal();
@@ -314,14 +251,11 @@
 			this.modalInner.innerHTML = this.buildModalHTML( product );
 			this.modalOverlay.setAttribute( 'aria-hidden', 'false' );
 			this.modalOverlay.classList.add( 'is-open' );
-			document.body.style.overflow = 'hidden';
+			document.body.style.overflow = 'hidden'; 
 
-			// Focus the close button for accessibility.
 			setTimeout( () => {
 				if ( this.modalClose ) this.modalClose.focus();
 			}, 100 );
-
-			// Wire up modal CTA clicks.
 			const quoteBtn = this.modalInner.querySelector( '.cph-modal-quote-btn' );
 			if ( quoteBtn ) {
 				quoteBtn.addEventListener( 'click', () => {
@@ -382,12 +316,12 @@
 					${ dataRow( 'Excess Options', p.excess_display ) }
 					${ dataRow( 'Excess Type', p.excess_type ) }
 					${ dataRow( '% of Vet Cost Reimbursed', p.vcr_display ) }
-					${ boolRow( 'Dental Illness',                    p.has_dental ) }
+					${ boolRow( 'Dental Illness',                     p.has_dental ) }
 					${ boolRow( 'Alternative / Specialised Therapies', p.has_alt_therapies ) }
-					${ boolRow( 'Multi-pet Discount',                 p.has_multi_pet ) }
-					${ boolRow( 'Routine Care',                       p.has_routine_care ) }
-					${ boolRow( 'Non-Insurance Benefit',              p.has_non_insurance ) }
-					${ boolRow( 'Sub-limits Apply',                   p.has_sublimits ) }
+					${ boolRow( 'Multi-pet Discount',                  p.has_multi_pet ) }
+					${ boolRow( 'Routine Care',                        p.has_routine_care ) }
+					${ boolRow( 'Non-Insurance Benefit',               p.has_non_insurance ) }
+					${ boolRow( 'Sub-limits Apply',                    p.has_sublimits ) }
 					${ p.has_sublimits && p.sublimits_detail
 						? `<div class="cph-modal__row">
 							<span class="cph-modal__row-label" style="color:var(--cph-grey-500);font-size:.8rem">${ p.sublimits_detail }</span>
@@ -408,9 +342,7 @@
 				</div>`;
 		}
 
-		// -----------------------------------------------------------------------
-		// Analytics (GA4 compatible)
-		// -----------------------------------------------------------------------
+
 		trackFilterChange ( filterName, value ) {
 			this.trackEvent( 'cph_filter_applied', {
 				filter_name:  filterName,
@@ -419,18 +351,15 @@
 		}
 
 		trackEvent ( eventName, params = {} ) {
-			// Google Analytics 4.
 			if ( typeof gtag === 'function' ) {
 				gtag( 'event', eventName, params );
 			}
 
-			// Google Tag Manager dataLayer.
 			if ( Array.isArray( window.dataLayer ) ) {
 				window.dataLayer.push( { event: eventName, ...params } );
 			}
 
-			// Debug.
-			if ( window.cphData && window.location.search.includes( 'cph_debug=1' ) ) {
+			if ( window.location.search.includes( 'cph_debug=1' ) ) {
 				console.log( '[CPH Analytics]', eventName, params );
 			}
 		}

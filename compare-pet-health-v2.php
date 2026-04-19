@@ -1,35 +1,17 @@
 <?php
-/**
- * Plugin Name:       Compare Pet Health V2
- * Plugin URI:        https://petsure.co.za
- * Description:       A bespoke plugin powering the Compare Pet Health insurance comparison experience. Registers a Custom Post Type, ACF field groups, taxonomies, and a shortcode/Gutenberg block.
- * Version:           1.0.0
- * Author:            PetSure Services South Africa
- * Author URI:        https://petsure.co.za
- * License:           GPL v2 or later
- * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       cph-v2
- * Domain Path:       /languages
- * Requires at least: 6.0
- * Requires PHP:      8.0
- */
-
-// Prevent direct access.
+// Never allow this file to be loaded directly from a browser.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
+// A few handy constants so we don't repeat these paths all over the place.
 define( 'CPH_VERSION',    '1.0.0' );
 define( 'CPH_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CPH_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'CPH_PLUGIN_FILE', __FILE__ );
 
-// ---------------------------------------------------------------------------
-// Autoload includes
-// ---------------------------------------------------------------------------
+// Pull in all the class files. Each one handles a single responsibility,
+// which makes it much easier to find things when something needs changing.
 $cph_includes = [
 	'includes/class-cpt.php',
 	'includes/class-taxonomies.php',
@@ -48,51 +30,49 @@ foreach ( $cph_includes as $file ) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Activation / Deactivation
-// ---------------------------------------------------------------------------
+// When the plugin is activated, register the post type and taxonomies
+// immediately so WordPress picks up the new rewrite rules. We also drop
+// a flag in the database so we can show the "import sample data" notice.
 register_activation_hook( __FILE__, 'cph_activate' );
 function cph_activate(): void {
 	CPH_CPT::register();
 	CPH_Taxonomies::register();
 	flush_rewrite_rules();
-
-	// Flag for first-run admin notice.
 	add_option( 'cph_activated', true );
 }
 
+// On deactivation, just flush the rewrite rules to clean up.
 register_deactivation_hook( __FILE__, 'cph_deactivate' );
 function cph_deactivate(): void {
 	flush_rewrite_rules();
 }
 
-// ---------------------------------------------------------------------------
-// Bootstrap hooks
-// ---------------------------------------------------------------------------
+// Register the post type and taxonomies on every page load.
 add_action( 'init', function () {
 	CPH_CPT::register();
 	CPH_Taxonomies::register();
 } );
 
-// ACF fields — fires after ACF itself is ready.
+// ACF field groups are registered programmatically rather than through the
+// database, so they travel with the plugin when it moves between environments.
+// We hook into acf/init to make sure ACF itself is ready before we try to register anything.
 add_action( 'acf/init', [ 'CPH_ACF_Fields', 'register' ] );
 
-// Admin columns.
+// Wire up the custom admin list table columns for the Insurance Products screen.
 add_action( 'init', [ 'CPH_Admin_Columns', 'init' ] );
 
-// Enqueue assets.
+// Load CSS and JS, but only on pages that actually use the comparison table.
 add_action( 'wp_enqueue_scripts',    [ 'CPH_Assets', 'enqueue_frontend' ] );
 add_action( 'admin_enqueue_scripts', [ 'CPH_Assets', 'enqueue_admin' ] );
 
-// Shortcode & Gutenberg block.
+// Register the shortcode and the Gutenberg block.
 CPH_Shortcode::init();
 
-// AJAX handlers (logged-in + public).
+// Register the AJAX endpoint so the filter can work for both logged-in and guest users.
 CPH_Ajax::init();
 
-// ---------------------------------------------------------------------------
-// Admin notice: missing ACF
-// ---------------------------------------------------------------------------
+// If ACF isn't active, the plugin won't work at all. Show a clear error in the admin
+// rather than letting it fail silently somewhere deeper in the code.
 add_action( 'admin_notices', function () {
 	if ( function_exists( 'acf' ) ) {
 		return;
@@ -108,9 +88,8 @@ add_action( 'admin_notices', function () {
 	<?php
 } );
 
-// ---------------------------------------------------------------------------
-// Admin notice: first activation — prompt to seed data
-// ---------------------------------------------------------------------------
+// After first activation, show a notice with a one-click link to import the sample products.
+// We delete the option straight away so the notice only ever shows once.
 add_action( 'admin_notices', function () {
 	if ( ! get_option( 'cph_activated' ) ) {
 		return;
@@ -130,9 +109,8 @@ add_action( 'admin_notices', function () {
 	<?php
 } );
 
-// ---------------------------------------------------------------------------
-// Handle seed data request from admin notice link
-// ---------------------------------------------------------------------------
+// Handle the seed data import when the admin clicks the notice link.
+// We check the nonce and capability before doing anything.
 add_action( 'admin_init', function () {
 	if (
 		isset( $_GET['cph_seed'] ) &&
@@ -145,6 +123,7 @@ add_action( 'admin_init', function () {
 	}
 } );
 
+// Show a confirmation notice after the seed import finishes.
 add_action( 'admin_notices', function () {
 	if ( ! isset( $_GET['cph_seeded'] ) ) {
 		return;

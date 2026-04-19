@@ -1,12 +1,4 @@
 <?php
-/**
- * Custom Post Type: cph_product
- *
- * Registers the Insurance Product CPT with full admin UI support.
- * Each post represents one insurance product/plan in the comparison table.
- *
- * @package ComparePetHealthV2
- */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -14,14 +6,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class CPH_CPT {
 
-	/**
-	 * Post type slug. Keep it under 20 chars (WP limit).
-	 */
 	const POST_TYPE = 'cph_product';
 
-	/**
-	 * Register the post type. Called on 'init'.
-	 */
 	public static function register(): void {
 		$labels = [
 			'name'                  => __( 'Insurance Products', 'cph-v2' ),
@@ -43,9 +29,9 @@ class CPH_CPT {
 
 		$args = [
 			'labels'             => $labels,
-			'public'             => false,   // Not publicly queryable — data served via shortcode/AJAX.
+			'public'             => false,  
 			'publicly_queryable' => false,
-			'show_ui'            => true,    // Visible in WP Admin.
+			'show_ui'            => true,   
 			'show_in_menu'       => true,
 			'query_var'          => false,
 			'rewrite'            => false,
@@ -54,17 +40,15 @@ class CPH_CPT {
 			'hierarchical'       => false,
 			'menu_position'      => 30,
 			'menu_icon'          => 'dashicons-shield-alt',
-			'supports'           => [ 'title', 'thumbnail' ],  // Title = Product name. Thumbnail = brand logo fallback.
-			'show_in_rest'       => true,    // Enables Gutenberg editor & REST API access.
+			'supports'           => [ 'title', 'thumbnail' ], 
+			'show_in_rest'       => true,  
 		];
 
 		register_post_type( self::POST_TYPE, $args );
 	}
 
 	/**
-	 * Retrieve all published products, ordered by the sort_order ACF field.
-	 *
-	 * @param array $filter_args Optional WP_Query args to override defaults.
+	 * @param array $filter_args Any extra WP_Query args
 	 * @return WP_Post[]
 	 */
 	public static function get_products( array $filter_args = [] ): array {
@@ -77,8 +61,8 @@ class CPH_CPT {
 			'order'          => 'ASC',
 		];
 
-		$args    = wp_parse_args( $filter_args, $defaults );
-		$query   = new WP_Query( $args );
+		$args  = wp_parse_args( $filter_args, $defaults );
+		$query = new WP_Query( $args );
 
 		return $query->posts;
 	}

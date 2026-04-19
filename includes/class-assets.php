@@ -1,28 +1,13 @@
 <?php
-/**
- * Asset Enqueuing
- *
- * Handles registration and enqueueing of all CSS and JS assets.
- * Assets are only loaded on pages that contain the shortcode or block,
- * keeping the plugin's footprint minimal on unrelated pages.
- *
- * @package ComparePetHealthV2
- */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 class CPH_Assets {
-
-	/**
-	 * Enqueue frontend assets.
-	 * Only loads on pages where the [cph_compare_table] shortcode is present.
-	 */
 	public static function enqueue_frontend(): void {
 		global $post;
 
-		// Only enqueue if the shortcode or block is present on this page.
 		if ( ! is_a( $post, 'WP_Post' ) ) {
 			return;
 		}
@@ -34,7 +19,6 @@ class CPH_Assets {
 			return;
 		}
 
-		// Styles.
 		wp_enqueue_style(
 			'cph-styles',
 			CPH_PLUGIN_URL . 'public/css/cph-styles.css',
@@ -42,25 +26,23 @@ class CPH_Assets {
 			CPH_VERSION
 		);
 
-		// Scripts.
 		wp_enqueue_script(
 			'cph-app',
 			CPH_PLUGIN_URL . 'public/js/cph-app.js',
-			[],          // No jQuery dependency — pure vanilla JS.
+			[],
 			CPH_VERSION,
-			true         // Load in footer.
+			true 
 		);
 
-		// Pass PHP data to JS.
 		wp_localize_script(
 			'cph-app',
 			'cphData',
 			[
-				'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
-				'nonce'    => wp_create_nonce( 'cph_nonce' ),
+				'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
+				'nonce'     => wp_create_nonce( 'cph_nonce' ),
 				'pluginUrl' => CPH_PLUGIN_URL,
-				'currency' => 'R',
-				'i18n'     => [
+				'currency'  => 'R',
+				'i18n'      => [
 					'viewMore'    => __( 'View More', 'cph-v2' ),
 					'getQuote'    => __( 'Get a Quote', 'cph-v2' ),
 					'noResults'   => __( 'No products match your selected filters.', 'cph-v2' ),
@@ -75,9 +57,6 @@ class CPH_Assets {
 		);
 	}
 
-	/**
-	 * Enqueue admin-only assets (for the CPT list/edit screens).
-	 */
 	public static function enqueue_admin( string $hook ): void {
 		$screen = get_current_screen();
 
